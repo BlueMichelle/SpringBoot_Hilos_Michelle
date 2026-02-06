@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unirse - QuizLive</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .contenedor {
+            background: rgba(255,255,255,0.95);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+        }
+        .logo { font-size: 48px; margin-bottom: 10px; }
+        h1 { color: #333; margin-bottom: 30px; font-size: 28px; }
+        .campo { margin-bottom: 20px; text-align: left; }
+        .campo label { display: block; margin-bottom: 8px; font-weight: 600; color: #555; }
+        .campo input {
+            width: 100%;
+            padding: 16px;
+            border: 3px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 18px;
+            text-align: center;
+        }
+        .campo input:focus { border-color: #667eea; outline: none; }
+        .campo input.pin { font-size: 28px; letter-spacing: 8px; font-family: monospace; font-weight: bold; }
+        .boton {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            cursor: pointer;
+            font-weight: 700;
+            margin-top: 10px;
+        }
+        .boton:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(102,126,234,0.4); }
+        .mensaje-error { 
+            background: #ffe6e6; 
+            color: #cc0000; 
+            padding: 12px; 
+            border-radius: 10px; 
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="contenedor">
+        <div class="logo">🎮</div>
+        <h1>Unirse al Quiz</h1>
+        
+        <div th:if="${error}" class="mensaje-error" th:text="${error}"></div>
+        
+        <form th:action="@{/unirse}" method="post">
+            <div class="campo">
+                <label>PIN de la sala</label>
+                <input type="text" name="pin" class="pin" placeholder="000000" maxlength="6" th:value="${pin}" required>
+            </div>
+            <div class="campo">
+                <label>Tu nombre</label>
+                <input type="text" name="nombre" placeholder="Escribe tu nombre" th:value="${nombre}" required>
+            </div>
+            <button type="submit" class="boton">Entrar 🚀</button>
+        </form>
+    </div>
+</body>
+</html>

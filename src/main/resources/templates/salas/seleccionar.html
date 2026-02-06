@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Seleccionar Preguntas - QuizLive</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; }
+        .navbar { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); padding: 15px 30px; color: white; }
+        .navbar a { color: white; text-decoration: none; margin-right: 20px; }
+        .contenido { max-width: 800px; margin: 30px auto; padding: 0 20px; }
+        h1 { color: #333; margin-bottom: 10px; }
+        .subtitulo { color: #666; margin-bottom: 20px; }
+        .tarjeta { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); margin-bottom: 20px; }
+        .contador { font-size: 18px; padding: 15px; background: #e8f5e9; border-radius: 10px; text-align: center; margin-bottom: 20px; }
+        .contador strong { color: #2e7d32; font-size: 24px; }
+        .lista-preguntas { max-height: 400px; overflow-y: auto; border: 2px solid #e0e0e0; border-radius: 10px; }
+        .pregunta-item { padding: 15px; border-bottom: 1px solid #eee; display: flex; align-items: center; gap: 15px; }
+        .pregunta-item:hover { background: #f8f9fa; }
+        .pregunta-item input[type="checkbox"] { width: 22px; height: 22px; cursor: pointer; }
+        .pregunta-item label { cursor: pointer; flex: 1; }
+        .boton { padding: 14px 30px; background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; border: none; border-radius: 10px; cursor: pointer; font-size: 16px; font-weight: 600; text-decoration: none; display: inline-block; }
+        .boton-gris { background: #95a5a6; }
+        .mensaje-error { background: #fee; color: #c00; padding: 15px; border-radius: 10px; margin-bottom: 20px; }
+        .botones { display: flex; gap: 10px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a th:href="@{/colecciones}"><strong>🎮 QuizLive</strong></a>
+    </nav>
+    <div class="contenido">
+        <h1>✅ Seleccionar Preguntas</h1>
+        <p class="subtitulo">Colección: <strong th:text="${coleccion.nombre}"></strong></p>
+        
+        <div th:if="${error}" class="mensaje-error" th:text="${error}"></div>
+        
+        <div class="contador">
+            Seleccionadas: <strong><span id="conteo">0</span> / <span id="maximo" th:text="${cantidadSeleccionada}"></span></strong>
+        </div>
+        
+        <form th:action="@{/salas/{id}/seleccionar(id=${sala.id})}" method="post">
+            <div class="tarjeta">
+                <div class="lista-preguntas">
+                    <div th:each="p, stat : ${preguntas}" class="pregunta-item">
+                        <input type="checkbox" name="preguntaIds" th:value="${p.id}" th:id="'p'+${p.id}" onchange="actualizarConteo()">
+                        <label th:for="'p'+${p.id}">
+                            <strong th:text="'#' + (${stat.index} + 1)"></strong> - 
+                            <span th:text="${p.enunciado}"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="botones">
+                <button type="submit" class="boton">Confirmar Selección</button>
+                <a th:href="@{/salas/{id}(id=${sala.id})}" class="boton boton-gris">Cancelar</a>
+            </div>
+        </form>
+    </div>
+    
+    <script>
+        function actualizarConteo() {
+            var max = parseInt(document.getElementById('maximo').textContent);
+            var checks = document.querySelectorAll('input[name="preguntaIds"]:checked');
+            document.getElementById('conteo').textContent = checks.length;
+            if (checks.length > max) {
+                alert('Máximo ' + max + ' preguntas');
+                event.target.checked = false;
+                actualizarConteo();
+            }
+        }
+    </script>
+</body>
+</html>

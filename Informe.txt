@@ -1,0 +1,447 @@
+1. INTRODUCCIÓN
+
+1.1 Descripción del Proyecto
+QuizLive es una aplicación web tipo Quizizz desarrollada con Spring Boot que permite a profesores (anfitriones) crear cuestionarios interactivos y a estudiantes (jugadores) participar en tiempo real desde sus dispositivos. La aplicación soporta múltiples salas simultáneas sin interferencias entre ellas.
+
+1.2 Objetivos
+•  Desarrollar una aplicación web completa usando arquitectura MVC
+•  Implementar gestión de usuarios con autenticación
+•  Crear un sistema de preguntas organizadas en colecciones
+•  Desarrollar un motor de juego concurrente con hilos
+•  Garantizar la sincronización y consistencia de datos en tiempo real
+
+1.3 Tecnologías Utilizadas
+•  Backend: Java 17+, Spring Boot 4.0.2
+•  Persistencia: Spring Data JPA, Hibernate 7.x
+•  Base de datos: MySQL 8+
+•  Frontend: Thymeleaf, HTML5, CSS3
+•  Seguridad: Spring Security
+•  Concurrencia: ExecutorService, ScheduledExecutorService, ConcurrentHashMap
+
+
+
+2. CONFIGURACIÓN DEL ENTORNO
+
+2.1 Base de Datos
+Se creó una base de datos MySQL llamada quizlive_db con codificación UTF-8:
+CREATE DATABASE quizlive_db;
+ALTER DATABASE quizlive_db CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+
+2.2 Configuración de Spring Boot
+El archivo application.properties contiene la configuración de conexión:
+spring.datasource.url=jdbc:mysql://localhost:3306/quizlive_db
+spring.datasource.username=root
+spring.datasource.password=****
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.open-in-view=false
+spring.thymeleaf.cache=false
+
+Nota importante: No se especifica el dialecto de Hibernate manualmente ya que Hibernate 7.x lo detecta automáticamente. Esto evita el error MySQL8Dialect not found.
+
+2.3 Dependencias (pom.xml)
+•  spring-boot-starter-web
+•  spring-boot-starter-data-jpa
+•  spring-boot-starter-thymeleaf
+•  spring-boot-starter-security
+•  spring-boot-starter-validation
+•  spring-boot-devtools
+•  mysql-connector-j
+
+
+
+3. ARQUITECTURA DEL PROYECTO
+
+3.1 Estructura de Paquetes
+
+com.michelle.quizlive/
+├── model/          → Entidades JPA
+├── repository/     → Interfaces de acceso a datos
+├── service/        → Lógica de negocio
+├── controller/     → Controladores MVC
+└── config/         → Configuración de seguridad
+3.2 Patrón MVC
+La aplicación sigue estrictamente el patrón Modelo-Vista-Controlador:
+
+•  Modelo: Entidades JPA que representan las tablas de la BD
+•  Vista: Plantillas Thymeleaf en resources/templates/
+•  Controlador: Clases @Controller que manejan peticiones HTTP
+
+
+
+4. MODELO DE DATOS
+
+4.1 Diagrama de Entidades
+
+Anfitrion (1) ──────< Coleccion (1) ──────< Pregunta
+     │                    │
+     │                    │
+     └──────< Sala (1) ───┴──────< SalaPregunta
+                │
+                └──────< Jugador (1) ──────< Respuesta
+                
+4.2 Entidades
+
+Anfitrion
+Representa al usuario profesor que crea colecciones y salas.
+•  id: Identificador único
+•  nombreUsuario: Nombre de acceso (único)
+•  contrasena: Contraseña cifrada con BCrypt
+•  rol: Rol del usuario (HOST)
+
+Coleccion
+Agrupa preguntas por temática.
+•  id: Identificador único
+•  nombre: Nombre de la colección
+•  descripcion: Descripción opcional
+•  propietario: Relación con Anfitrion
+•  preguntas: Lista de preguntas (OneToMany)
+
+Pregunta
+Cada pregunta del cuestionario.
+•  id: Identificador único
+•  enunciado: Texto de la pregunta
+•  opcionA, opcionB, opcionC, opcionD: Las 4 opciones
+•  opcionCorrecta: Letra de la respuesta correcta (A/B/C/D)
+•  coleccion: Relación con Coleccion
+
+Sala
+Representa una partida de juego.
+•  id: Identificador único
+•  pin: Código de 6 dígitos para unirse
+•  anfitrion: Quién creó la sala
+•  coleccion: Colección de preguntas elegida
+•  cantidadPreguntas: Número de preguntas a jugar
+•  tiempoPorPregunta: Segundos por pregunta
+•  modoSeleccion: MANUAL o ALEATORIO
+•  modoAvance: AUTOMATICO o MANUAL
+•  estado: ESPERANDO, JUGANDO o FINALIZADA
+•  fase: PREGUNTA o RESULTADOS
+•  indicePreguntaActual: Pregunta actual en juego
+
+SalaPregunta
+Relación entre sala y preguntas seleccionadas.
+•  id: Identificador único
+•  sala: Relación con Sala
+•  pregunta: Relación con Pregunta
+•  orden: Posición en el juego
+
+Jugador
+Participante en una sala.
+•  id: Identificador único
+•  nombre: Nombre mostrado
+•  sala: Sala donde participa
+•  puntuacion: Puntos acumulados
+•  ultimaVezVisto: Para detectar inactividad
+
+Respuesta
+Respuesta de un jugador a una pregunta.
+•  id: Identificador único
+•  jugador: Quién respondió
+•  salaPregunta: A qué pregunta
+•  opcionElegida: Qué opción marcó
+•  correcta: Si acertó o no
+•  respondidaEn: Timestamp
+
+4.3 Enumeraciones
+
+public enum EstadoSala { ESPERANDO, JUGANDO, FINALIZADA }
+public enum FaseSala { PREGUNTA, RESULTADOS }
+public enum ModoSeleccion { MANUAL, ALEATORIO }
+public enum ModoAvance { AUTOMATICO, MANUAL }
+
+5. CAPA DE PERSISTENCIA (Repositories)
+
+Se utilizan interfaces que extienden JpaRepository de Spring Data JPA:
+public interface AnfitrionRepository extends JpaRepository<Anfitrion, Long> {
+    Optional<Anfitrion> findByNombreUsuario(String nombreUsuario);
+}
+
+Spring Data JPA genera automáticamente la implementación de los métodos CRUD y permite definir consultas mediante convención de nombres.
+
+Repositorios creados:
+•  AnfitrionRepository
+•  ColeccionRepository
+•  PreguntaRepository
+•  SalaRepository
+•  SalaPreguntaRepository
+•  JugadorRepository
+•  RespuestaRepository
+
+
+
+6. CAPA DE SERVICIOS
+
+6.1 AutenticacionService
+Gestiona el registro de usuarios:
+•  Valida que el usuario no exista
+•  Cifra la contraseña con BCrypt
+•  Guarda el nuevo usuario
+
+6.2 ColeccionService
+CRUD de colecciones:
+•  Crear, listar, actualizar, eliminar colecciones
+•  Verificar propiedad (solo el dueño puede modificar)
+•  Validar mínimo 20 preguntas para usar en sala
+
+6.3 PreguntaService
+CRUD de preguntas:
+•  Validar campos obligatorios
+•  Verificar opción correcta válida (A/B/C/D)
+•  Generar preguntas demo para pruebas
+
+6.4 SalaService
+Gestión de salas:
+•  Generar PIN único de 6 dígitos
+•  Asignar preguntas (manual o aleatorio)
+•  Control de expiración de salas inactivas
+
+6.5 JuegoService (Motor Concurrente)
+Este es el servicio más importante para la parte de PSP. Se explica en detalle en la sección 8.
+
+
+
+7. CAPA DE CONTROLADORES
+
+7.1 AutenticacionController
+•  GET /login → Formulario de login
+•  GET /register → Formulario de registro
+•  POST /register → Procesar registro
+
+7.2 ColeccionController
+•  GET /colecciones → Listar colecciones
+•  POST /colecciones → Crear colección
+•  GET /colecciones/{id} → Ver detalles
+•  POST /colecciones/{id}/editar → Actualizar
+•  POST /colecciones/{id}/eliminar → Eliminar
+•  POST /colecciones/{id}/preguntas → Añadir pregunta
+•  POST /colecciones/{id}/preguntas/demo → Generar 20 demo
+
+7.3 SalaController
+•  GET /salas → Listar salas
+•  GET /salas/nueva → Formulario crear sala
+•  POST /salas → Crear sala
+•  GET /salas/{id} → Lobby de la sala
+•  POST /salas/{id}/iniciar → Iniciar juego
+•  POST /salas/{id}/siguiente → Siguiente pregunta
+•  GET /salas/{id}/estado → API JSON para polling
+
+7.4 JugadorController
+•  GET /unirse → Formulario unirse
+•  POST /unirse → Procesar unión
+•  GET /jugar/{pin} → Pantalla de juego
+•  POST /jugar/{pin}/responder → Enviar respuesta
+•  GET /jugar/{pin}/estado → API JSON para polling
+
+
+
+8. MOTOR CONCURRENTE (PSP)
+
+8.1 Requisitos de Concurrencia
+El enunciado requiere:
+•  Múltiples salas activas simultáneamente
+•  Temporizador por pregunta en hilo separado
+•  Procesamiento concurrente de respuestas
+•  Sincronización para evitar condiciones de carrera
+
+8.2 Estructuras de Datos Concurrentes
+
+ConcurrentHashMap para salas activas
+
+private final ConcurrentHashMap<String, SalaRuntime> runtimes = new ConcurrentHashMap<>();
+
+Cada sala tiene su propio SalaRuntime que contiene:
+•  Estado de la pregunta actual
+•  Temporizadores
+•  Respuestas recibidas
+
+Pool de hilos para respuestas
+
+private final ExecutorService poolRespuestas = Executors.newFixedThreadPool(8, new FabricaHilos("pool-respuestas"));
+
+Las respuestas se procesan en paralelo usando un pool de 8 hilos.
+
+8.3 Temporizador por Pregunta
+
+Cada sala tiene su propio ScheduledExecutorService:
+
+private void programarTemporizadorPregunta(Sala sala) {
+    SalaRuntime rt = runtime(sala);
+    rt.cancelarTemporizadores();
+    rt.preguntaAbierta.set(true);
+    
+    rt.tareaPregunta = rt.programador.schedule(() -> {
+        logger.info("[Sala {}] [{}] Temporizador finalizado", 
+                    sala.getPin(), Thread.currentThread().getName());
+        rt.preguntaAbierta.set(false);
+        forzarFinPregunta(sala);
+    }, sala.getTiempoPorPregunta(), TimeUnit.SECONDS);
+}
+
+
+El temporizador:
+
+1. Se ejecuta en un hilo separado
+2. Cierra la pregunta automáticamente al terminar el tiempo
+3. Pasa a la fase de resultados
+
+8.4 Procesamiento de Respuestas
+java
+8.5 Sincronización
+
+Se usa synchronized para evitar condiciones de carrera:
+
+public void enviarRespuesta(Jugador jugador, Sala sala, String opcion) {
+    SalaRuntime rt = runtime(sala);
+    
+    poolRespuestas.submit(() -> {
+        String hilo = Thread.currentThread().getName();
+        logger.info("[Sala {}] [{}] Respuesta recibida", sala.getPin(), hilo);
+        
+        synchronized (rt.bloqueo) {
+            // Validaciones
+            if (!rt.preguntaAbierta.get()) throw new RuntimeException("Tiempo agotado");
+            if (yaRespondio(jugador, sp)) throw new RuntimeException("Ya has respondido");
+            
+            // Guardar respuesta
+            Respuesta r = new Respuesta();
+            r.setJugador(jugador);
+            r.setOpcionElegida(opt);
+            r.setCorrecta(esCorrecta);
+            respuestaRepository.save(r);
+            
+            // Actualizar puntuación
+            if (esCorrecta) {
+                jugador.setPuntuacion(jugador.getPuntuacion() + 1);
+            }
+        }
+        
+        logger.info("[Sala {}] [{}] Respuesta procesada", sala.getPin(), hilo);
+    });
+}
+También se usa AtomicBoolean para el estado de la pregunta:
+
+final AtomicBoolean preguntaAbierta = new AtomicBoolean(false);
+
+8.6 Logs de Concurrencia
+
+Los logs incluyen nombre del hilo y PIN de sala:
+
+[Sala 482910] [pool-respuestas-1] Respuesta recibida
+[Sala 482910] [pool-respuestas-1] Respuesta procesada
+[Sala 482910] [sala-482910-timer-1] Temporizador finalizado
+[Sala 739201] [pool-respuestas-3] Respuesta recibida
+
+Esto demuestra:
+•  Varios hilos ejecutándose
+•  Varias salas activas simultáneamente
+•  Independencia entre salas
+
+
+
+9. SEGURIDAD
+
+9.1 Spring Security Configuration
+
+@Configuration
+public class SeguridadConfig {
+    
+    @Bean
+    public SecurityFilterChain filtroSeguridad(HttpSecurity http) {
+        http
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/", "/login", "/register", "/unirse", "/jugar/**").permitAll()
+                .requestMatchers("/colecciones/**", "/salas/**").hasRole("HOST")
+                .anyRequest().authenticated()
+            )
+            .formLogin(form -> form
+                .loginPage("/login")
+                .defaultSuccessUrl("/colecciones", true)
+            );
+        return http.build();
+    }
+    
+    @Bean
+    public PasswordEncoder codificadorContrasena() {
+        return new BCryptPasswordEncoder();
+    }
+}
+
+9.2 Rutas públicas vs protegidas
+| Ruta                   | Acceso                                  |
+| ---------------------- | --------------------------------------- |
+| `/login`, `/register`  | Público                                 |
+| `/unirse`, `/jugar/**` | Público (jugadores)                     |
+| `/colecciones/**`      | Solo usuarios autenticados con rol HOST |
+| `/salas/**`            | Solo usuarios autenticados con rol H
+
+
+10. INTERFAZ DE USUARIO
+
+10.1 Thymeleaf
+
+Se usa Thymeleaf como motor de plantillas. Características usadas:
+•  th:text → Mostrar texto
+•  th:each → Iterar listas
+•  th:if / th:unless → Condicionales
+•  th:href → Enlaces dinámicos
+•  th:action → Formularios
+
+10.2 Estructura de Vistas
+
+templates/
+├── auth/           → Login y registro
+├── colecciones/    → CRUD de colecciones
+├── preguntas/      → CRUD de preguntas
+└── salas/          → Gestión de salas y juego
+
+10.3 Diseño CSS
+
+•  Gradientes para fondos atractivos
+•  Flexbox y Grid para layouts
+•  Diseño responsive con media queries
+•  Efectos hover en botones
+•  Tarjetas con sombras
+
+
+
+11. FLUJO DE LA APLICACIÓN
+
+11.1 Flujo del Anfitrión
+1. Registro/Login
+2. Crear colección
+3. Añadir 20+ preguntas
+4. Crear sala (configurar opciones)
+5. Seleccionar preguntas (si modo manual)
+6. Compartir PIN con jugadores
+7. Iniciar juego cuando todos estén
+8. Ver progreso y ranking
+
+11.2 Flujo del Jugador
+1. Ir a /unirse
+2. Introducir PIN y nombre
+3. Esperar inicio
+4. Responder preguntas (tiempo limitado)
+5. Ver resultados por pregunta
+6. Ver ranking final
+
+
+
+12. CONCLUSIONES
+
+12.1 Objetivos Cumplidos
+✅ Arquitectura MVC completa
+✅ Persistencia con JPA/Hibernate
+✅ Autenticación con Spring Security
+✅ Motor concurrente con hilos
+✅ Temporizadores independientes por sala
+✅ Múltiples salas simultáneas
+✅ Interfaz web responsive
+
+12.2 Aspectos Técnicos Destacados
+•  Uso correcto de ConcurrentHashMap para estado en memoria
+•  ScheduledExecutorService para temporizadores
+•  ExecutorService para procesamiento paralelo de respuestas
+•  Sincronización con synchronized y AtomicBoolean
+•  Logs que demuestran la concurrencia

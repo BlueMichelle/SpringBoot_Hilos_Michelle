@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jugando - QuizLive</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: white;
+            padding: 20px;
+        }
+        .contenedor { max-width: 600px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding: 15px; background: rgba(255,255,255,0.1); border-radius: 15px; }
+        .score { font-size: 24px; font-weight: bold; }
+        .score span { color: #38ef7d; }
+        .timer { font-size: 64px; font-weight: bold; text-align: center; margin: 30px 0; }
+        .timer.urgente { color: #f44336; animation: pulse 0.5s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .pregunta-box { background: rgba(255,255,255,0.1); padding: 30px; border-radius: 20px; margin-bottom: 25px; }
+        .pregunta-texto { font-size: 22px; line-height: 1.5; text-align: center; }
+        .opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .opcion {
+            padding: 25px 20px;
+            border: none;
+            border-radius: 15px;
+            font-size: 18px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .opcion:hover { transform: scale(1.03); }
+        .opcion:disabled { opacity: 0.6; cursor: not-allowed; }
+        .opcion-a { background: #e74c3c; color: white; }
+        .opcion-b { background: #3498db; color: white; }
+        .opcion-c { background: #f39c12; color: white; }
+        .opcion-d { background: #27ae60; color: white; }
+        .opcion-letra { background: rgba(0,0,0,0.2); padding: 8px 14px; border-radius: 8px; font-weight: bold; }
+        .esperando { text-align: center; padding: 60px 20px; }
+        .esperando-icon { font-size: 80px; margin-bottom: 20px; }
+        .resultado-box { text-align: center; padding: 40px; background: rgba(255,255,255,0.1); border-radius: 20px; }
+        .resultado-icon { font-size: 80px; margin-bottom: 15px; }
+        .resultado-texto { font-size: 28px; font-weight: bold; }
+        .correcto { color: #4caf50; }
+        .incorrecto { color: #f44336; }
+        .posicion { margin-top: 20px; font-size: 18px; opacity: 0.8; }
+        .salir { text-align: center; margin-top: 30px; }
+        .salir a { color: rgba(255,255,255,0.6); text-decoration: none; }
+        @media (max-width: 500px) { .opciones { grid-template-columns: 1fr; } .timer { font-size: 48px; } }
+    </style>
+</head>
+<body>
+    <div class="contenedor">
+        <!-- ESPERANDO QUE EMPIECE -->
+        <div th:if="${sala.estado.name() == 'ESPERANDO'}" class="esperando">
+            <div class="esperando-icon">⏳</div>
+            <h2>Esperando que empiece el juego...</h2>
+            <p style="margin-top:15px; opacity:0.7;">El anfitrión iniciará pronto</p>
+            <form th:action="@{/jugar/{pin}/salir(pin=${sala.pin})}" method="post" class="salir" style="margin-top:30px;">
+                <button type="submit" style="background:none; border:none; color:rgba(255,255,255,0.6); cursor:pointer;">Salir de la sala</button>
+            </form>
+        </div>
+        
+        <!-- JUGANDO - FASE PREGUNTA -->
+        <div th:if="${sala.estado.name() == 'JUGANDO' && fase.name() == 'PREGUNTA'}">
+            <div class="header">
+                <div>👤 <span th:text="${jugador.nombre}">Jugador</span></div>
+                <div class="score">⭐ <span th:text="${puntuacion}">0</span></div>
+            </div>
+            
+            <div class="timer" th:classappend="${segundosRestantes <= 5 ? 'urgente' : ''}" th:text="${segundosRestantes}">15</div>
+            
+            <div class="pregunta-box">
+                <p class="pregunta-texto" th:text="${sp.pregunta.enunciado}">¿Pregunta?</p>
+            </div>
+            
+            <div th:if="${!yaRespondio}">
+                <form th:action="@{/jugar/{pin}/responder(pin=${sala.pin})}" method="post">
+                    <div class="opciones">
+                        <button type="submit" name="opcion" value="A" class="opcion opcion-a">
+                            <span class="opcion-letra">A</span>
+                            <span th:text="${sp.pregunta.opcionA}">Opción A</span>
+                        </button>
+                        <button type="submit" name="opcion" value="B" class="opcion opcion-b">
+                            <span class="opcion-letra">B</span>
+                            <span th:text="${sp.pregunta.opcionB}">Opción B</span>
+                        </button>
+                        <button type="submit" name="opcion" value="C" class="opcion opcion-c">
+                            <span class="opcion-letra">C</span>
+                            <span th:text="${sp.pregunta.opcionC}">Opción C</span>
+                        </button>
+                        <button type="submit" name="opcion" value="D" class="opcion opcion-d">
+                            <span class="opcion-letra">D</span>
+                            <span th:text="${sp.pregunta.opcionD}">Opción D</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <div th:if="${yaRespondio}" class="esperando" style="padding:30px;">
+                <div class="esperando-icon">✅</div>
+                <p>¡Respuesta enviada! Esperando...</p>
+            </div>
+        </div>
+        
+        <!-- JUGANDO - FASE RESULTADOS -->
+        <div th:if="${sala.estado.name() == 'JUGANDO' && fase.name() == 'RESULTADOS'}" class="resultado-box">
+            <div th:if="${correcta}">
+                <div class="resultado-icon">🎉</div>
+                <p class="resultado-texto correcto">¡Correcto!</p>
+            </div>
+            <div th:unless="${correcta}">
+                <div class="resultado-icon">😔</div>
+                <p class="resultado-texto incorrecto">Incorrecto</p>
+            </div>
+            <p class="posicion">Posición: #<span th:text="${posicion}">1</span> | Puntos: <span th:text="${puntuacion}">0</span></p>
+            <p style="margin-top:15px; opacity:0.7;">Siguiente pregunta en breve...</p>
+        </div>
+    </div>
+    
+    <script th:if="${sala.estado.name() != 'FINALIZADA'}">
+        setTimeout(() => location.reload(), 2000);
+    </script>
+    <script th:if="${sala.estado.name() == 'FINALIZADA'}">
+        location.href = '/jugar/' + '[[${sala.pin}]]';
+    </script>
+</body>
+</html>

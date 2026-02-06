@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Crear Cuenta - QuizLive</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .contenedor {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            width: 350px;
+        }
+        h1 { text-align: center; color: #333; margin-bottom: 30px; }
+        .campo { margin-bottom: 20px; }
+        .campo label { display: block; margin-bottom: 5px; color: #555; font-weight: bold; }
+        .campo input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        .campo input:focus { border-color: #667eea; outline: none; }
+        .boton {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .boton:hover { opacity: 0.9; }
+        .mensaje-error { 
+            background: #ffe6e6; 
+            color: #cc0000; 
+            padding: 10px; 
+            border-radius: 8px; 
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .enlace { text-align: center; margin-top: 20px; }
+        .enlace a { color: #667eea; text-decoration: none; }
+        .enlace a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="contenedor">
+        <h1>📝 Crear Cuenta</h1>
+        
+        <div th:if="${error}" class="mensaje-error" th:text="${error}"></div>
+        
+        <form th:action="@{/register}" method="post">
+            <div class="campo">
+                <label>Usuario</label>
+                <input type="text" name="username" th:value="${username}" required>
+            </div>
+            <div class="campo">
+                <label>Contraseña</label>
+                <input type="password" name="password" required>
+            </div>
+            <button type="submit" class="boton">Registrarse</button>
+        </form>
+        
+        <div class="enlace">
+            <p>¿Ya tienes cuenta? <a th:href="@{/login}">Acceder</a></p>
+        </div>
+    </div>
+</body>
+</html>

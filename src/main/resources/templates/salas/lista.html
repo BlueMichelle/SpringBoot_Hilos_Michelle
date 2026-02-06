@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Mis Salas - QuizLive</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; }
+        .navbar { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); padding: 15px 30px; color: white; }
+        .navbar a { color: white; text-decoration: none; margin-right: 20px; }
+        .contenido { max-width: 950px; margin: 30px auto; padding: 0 20px; }
+        h1 { color: #333; margin-bottom: 20px; }
+        .tarjeta { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); margin-bottom: 20px; }
+        .boton { padding: 12px 24px; background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; border: none; border-radius: 8px; cursor: pointer; text-decoration: none; display: inline-block; font-weight: 600; }
+        .boton:hover { opacity: 0.9; }
+        .boton-rojo { background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); }
+        .tabla { width: 100%; border-collapse: collapse; }
+        .tabla th, .tabla td { padding: 14px; text-align: left; border-bottom: 1px solid #eee; }
+        .tabla th { background: #f8f9fa; color: #555; font-weight: 600; }
+        .pin { font-family: monospace; font-size: 18px; background: #e8f5e9; padding: 5px 12px; border-radius: 6px; font-weight: bold; color: #2e7d32; }
+        .estado { padding: 5px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; }
+        .estado-esperando { background: #fff3e0; color: #e65100; }
+        .estado-jugando { background: #e3f2fd; color: #1565c0; }
+        .estado-finalizada { background: #f3e5f5; color: #7b1fa2; }
+        .acciones { display: flex; gap: 8px; }
+        .vacio { text-align: center; padding: 50px; color: #888; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a th:href="@{/colecciones}"><strong>🎮 QuizLive</strong></a>
+        <a th:href="@{/colecciones}">Colecciones</a>
+        <a th:href="@{/salas}">Salas</a>
+        <a th:href="@{/logout}" style="float:right;">Salir</a>
+    </nav>
+
+    <div class="contenido">
+        <h1>🚪 Mis Salas</h1>
+        
+        <div class="tarjeta">
+            <a th:href="@{/salas/nueva}" class="boton">+ Crear Nueva Sala</a>
+            <form th:action="@{/salas/eliminar-todas}" method="post" style="display:inline; margin-left:10px;" th:if="${!salas.isEmpty()}">
+                <button type="submit" class="boton boton-rojo" onclick="return confirm('¿Eliminar TODAS las salas?')">🗑️ Eliminar Todas</button>
+            </form>
+        </div>
+        
+        <div class="tarjeta" th:if="${!salas.isEmpty()}">
+            <table class="tabla">
+                <thead>
+                    <tr>
+                        <th>PIN</th>
+                        <th>Colección</th>
+                        <th>Preguntas</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="s : ${salas}">
+                        <td><span class="pin" th:text="${s.pin}"></span></td>
+                        <td th:text="${s.coleccion.nombre}"></td>
+                        <td th:text="${s.cantidadPreguntas}"></td>
+                        <td>
+                            <span class="estado estado-esperando" th:if="${s.estado.name() == 'ESPERANDO'}">⏳ Esperando</span>
+                            <span class="estado estado-jugando" th:if="${s.estado.name() == 'JUGANDO'}">▶️ En juego</span>
+                            <span class="estado estado-finalizada" th:if="${s.estado.name() == 'FINALIZADA'}">🏁 Finalizada</span>
+                        </td>
+                        <td class="acciones">
+                            <a th:href="@{/salas/{id}(id=${s.id})}" class="boton">Entrar</a>
+                            <form th:action="@{/salas/{id}/eliminar(id=${s.id})}" method="post" style="display:inline;">
+                                <button type="submit" class="boton boton-rojo" onclick="return confirm('¿Eliminar?')">🗑️</button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="tarjeta vacio" th:if="${salas.isEmpty()}">
+            <p style="font-size:48px;">🎯</p>
+            <p>No tienes salas creadas</p>
+            <p style="margin-top:10px;"><a th:href="@{/salas/nueva}" class="boton">Crear mi primera sala</a></p>
+        </div>
+    </div>
+</body>
+</html>

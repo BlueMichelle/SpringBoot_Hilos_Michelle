@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Sala - QuizLive</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: #1a1a2e; color: white; min-height: 100vh; }
+        .navbar { background: rgba(0,0,0,0.3); padding: 15px 30px; }
+        .navbar a { color: white; text-decoration: none; margin-right: 20px; }
+        .contenido { max-width: 900px; margin: 0 auto; padding: 30px 20px; }
+        .cabecera { text-align: center; margin-bottom: 30px; }
+        .pin-box { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; border-radius: 20px; display: inline-block; margin-bottom: 20px; }
+        .pin-label { font-size: 14px; opacity: 0.8; margin-bottom: 5px; }
+        .pin-numero { font-size: 56px; font-weight: bold; letter-spacing: 8px; font-family: monospace; }
+        .estado-badge { padding: 10px 25px; border-radius: 30px; font-weight: 600; display: inline-block; margin-top: 15px; }
+        .estado-esperando { background: #ffc107; color: #000; }
+        .estado-jugando { background: #00bcd4; color: #000; }
+        .estado-finalizada { background: #9c27b0; color: white; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .tarjeta { background: rgba(255,255,255,0.1); padding: 25px; border-radius: 15px; backdrop-filter: blur(10px); }
+        .tarjeta h3 { margin-bottom: 15px; font-size: 18px; }
+        .jugador { padding: 10px 15px; margin: 5px 0; background: rgba(255,255,255,0.1); border-radius: 8px; display: flex; align-items: center; gap: 10px; }
+        .jugador-estado { width: 12px; height: 12px; border-radius: 50%; }
+        .jugador-estado.blank { background: #888; }
+        .jugador-estado.correct { background: #4caf50; }
+        .jugador-estado.wrong { background: #f44336; }
+        .jugador-estado.inactive { background: #ff9800; }
+        .boton { padding: 14px 30px; background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; border: none; border-radius: 10px; cursor: pointer; font-size: 16px; font-weight: 600; margin: 5px; text-decoration: none; display: inline-block; }
+        .boton:hover { opacity: 0.9; }
+        .boton-rojo { background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); }
+        .boton-azul { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .boton-naranja { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .controles { text-align: center; margin-top: 20px; }
+        .info { font-size: 14px; opacity: 0.7; margin-top: 10px; }
+        .ranking-item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .ranking-pos { width: 30px; font-weight: bold; }
+        .ranking-score { color: #38ef7d; font-weight: bold; }
+        .pregunta-actual { background: rgba(102,126,234,0.3); padding: 20px; border-radius: 10px; margin-top: 15px; }
+        .timer { font-size: 48px; font-weight: bold; text-align: center; color: #38ef7d; }
+        @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a th:href="@{/salas}">← Volver a Mis Salas</a>
+    </nav>
+    
+    <div class="contenido">
+        <div class="cabecera">
+            <div class="pin-box">
+                <div class="pin-label">PIN de la sala</div>
+                <div class="pin-numero" th:text="${sala.pin}">123456</div>
+            </div>
+            <div>
+                <span class="estado-badge estado-esperando" th:if="${sala.estado.name() == 'ESPERANDO'}">⏳ Esperando jugadores</span>
+                <span class="estado-badge estado-jugando" th:if="${sala.estado.name() == 'JUGANDO'}">▶️ En juego</span>
+                <span class="estado-badge estado-finalizada" th:if="${sala.estado.name() == 'FINALIZADA'}">🏁 Finalizada</span>
+            </div>
+        </div>
+        
+        <div class="grid">
+            <div class="tarjeta">
+                <h3>👥 Jugadores (<span th:text="${jugadores.size()}">0</span>)</h3>
+                <div th:if="${jugadores.isEmpty()}" style="opacity:0.6; text-align:center; padding:20px;">
+                    Esperando jugadores...
+                </div>
+                <div th:each="j : ${jugadores}" class="jugador">
+                    <span class="jugador-estado" th:classappend="${j.status}"></span>
+                    <span th:text="${j.name}">Jugador</span>
+                </div>
+            </div>
+            
+            <div class="tarjeta">
+                <h3>🏆 Ranking</h3>
+                <div th:if="${ranking.isEmpty()}" style="opacity:0.6; text-align:center; padding:20px;">
+                    El ranking aparecerá cuando inicie el juego
+                </div>
+                <div th:each="r, stat : ${ranking}" class="ranking-item">
+                    <span class="ranking-pos" th:text="${stat.index + 1}"></span>
+                    <span th:text="${r.nombre}"></span>
+                    <span class="ranking-score" th:text="${r.puntuacion + ' pts'}"></span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tarjeta" th:if="${sala.estado.name() == 'JUGANDO' && preguntaActual != null}" style="margin-top:20px;">
+            <h3>📝 Pregunta Actual</h3>
+            <div class="pregunta-actual">
+                <p th:text="${preguntaActual.enunciado}"></p>
+            </div>
+        </div>
+        
+        <div class="controles">
+            <!-- ESPERANDO -->
+            <div th:if="${sala.estado.name() == 'ESPERANDO'}">
+                <div th:if="${!tieneSeleccion}">
+                    <a th:href="@{/salas/{id}/seleccionar(id=${sala.id})}" class="boton boton-azul">✅ Seleccionar Preguntas</a>
+                </div>
+                <div th:if="${tieneSeleccion}">
+                    <form th:action="@{/salas/{id}/iniciar(id=${sala.id})}" method="post" style="display:inline;">
+                        <button type="submit" class="boton">▶️ Iniciar Juego</button>
+                    </form>
+                </div>
+                <p class="info">Comparte el PIN con tus jugadores para que se unan</p>
+            </div>
+            
+            <!-- JUGANDO -->
+            <div th:if="${sala.estado.name() == 'JUGANDO'}">
+                <form th:action="@{/salas/{id}/forzar(id=${sala.id})}" method="post" style="display:inline;">
+                    <button type="submit" class="boton boton-naranja">⏭️ Forzar Fin Pregunta</button>
+                </form>
+                <form th:action="@{/salas/{id}/siguiente(id=${sala.id})}" method="post" style="display:inline;">
+                    <button type="submit" class="boton">➡️ Siguiente</button>
+                </form>
+                <form th:action="@{/salas/{id}/detener(id=${sala.id})}" method="post" style="display:inline;">
+                    <button type="submit" class="boton boton-rojo" onclick="return confirm('¿Detener el juego?')">⏹️ Detener</button>
+                </form>
+            </div>
+            
+            <!-- FINALIZADA -->
+            <div th:if="${sala.estado.name() == 'FINALIZADA'}">
+                <a th:href="@{/salas/{id}/resultados(id=${sala.id})}" class="boton boton-azul">📊 Ver Resultados Completos</a>
+                <form th:action="@{/salas/{id}/eliminar(id=${sala.id})}" method="post" style="display:inline;">
+                    <button type="submit" class="boton boton-rojo">🗑️ Eliminar Sala</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <script th:if="${sala.estado.name() != 'FINALIZADA'}">
+        setInterval(() => location.reload(), 3000);
+    </script>
+</body>
+</html>

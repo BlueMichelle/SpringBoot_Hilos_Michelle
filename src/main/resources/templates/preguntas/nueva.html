@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Nueva Pregunta - QuizLive</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; }
+        .navbar { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 15px 30px; color: white; }
+        .navbar a { color: white; text-decoration: none; margin-right: 20px; }
+        .contenido { max-width: 600px; margin: 30px auto; padding: 0 20px; }
+        h1 { color: #333; margin-bottom: 20px; }
+        .tarjeta { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .campo { margin-bottom: 18px; }
+        .campo label { display: block; margin-bottom: 6px; font-weight: 600; color: #444; }
+        .campo input, .campo textarea, .campo select {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 15px;
+        }
+        .campo input:focus, .campo textarea:focus, .campo select:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+        .opciones-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .opcion-item { position: relative; }
+        .opcion-item span { 
+            position: absolute; 
+            left: 12px; 
+            top: 50%; 
+            transform: translateY(-50%);
+            background: #667eea;
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .opcion-item input { padding-left: 50px; }
+        .boton {
+            padding: 14px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .boton:hover { opacity: 0.9; }
+        .boton-gris { background: #95a5a6; }
+        .mensaje-error { background: #fee; color: #c00; padding: 15px; border-radius: 10px; margin-bottom: 20px; border-left: 4px solid #c00; }
+        .botones { display: flex; gap: 10px; margin-top: 25px; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a th:href="@{/colecciones}"><strong>🎮 QuizLive</strong></a>
+        <a th:href="@{/colecciones}">Colecciones</a>
+        <a th:href="@{/salas}">Salas</a>
+    </nav>
+
+    <div class="contenido">
+        <h1>➕ Nueva Pregunta</h1>
+        <p style="color:#666; margin-bottom:20px;">Colección: <strong th:text="${coleccion.nombre}"></strong></p>
+        
+        <div th:if="${error}" class="mensaje-error" th:text="${error}"></div>
+        
+        <div class="tarjeta">
+            <form th:action="@{/colecciones/{id}/preguntas(id=${coleccion.id})}" method="post">
+                <div class="campo">
+                    <label>📝 Enunciado de la pregunta</label>
+                    <textarea name="enunciado" rows="3" placeholder="Escribe aquí la pregunta..." th:text="${enunciado}" required></textarea>
+                </div>
+                
+                <label style="font-weight:600; color:#444; margin-bottom:10px; display:block;">🔤 Opciones de respuesta</label>
+                <div class="opciones-grid">
+                    <div class="opcion-item">
+                        <span>A</span>
+                        <input type="text" name="opcionA" placeholder="Opción A" th:value="${opcionA}" required>
+                    </div>
+                    <div class="opcion-item">
+                        <span>B</span>
+                        <input type="text" name="opcionB" placeholder="Opción B" th:value="${opcionB}" required>
+                    </div>
+                    <div class="opcion-item">
+                        <span>C</span>
+                        <input type="text" name="opcionC" placeholder="Opción C" th:value="${opcionC}" required>
+                    </div>
+                    <div class="opcion-item">
+                        <span>D</span>
+                        <input type="text" name="opcionD" placeholder="Opción D" th:value="${opcionD}" required>
+                    </div>
+                </div>
+                
+                <div class="campo" style="margin-top:20px;">
+                    <label>✅ Respuesta correcta</label>
+                    <select name="opcionCorrecta" required>
+                        <option value="">-- Selecciona --</option>
+                        <option value="A" th:selected="${opcionCorrecta == 'A'}">A</option>
+                        <option value="B" th:selected="${opcionCorrecta == 'B'}">B</option>
+                        <option value="C" th:selected="${opcionCorrecta == 'C'}">C</option>
+                        <option value="D" th:selected="${opcionCorrecta == 'D'}">D</option>
+                    </select>
+                </div>
+                
+                <div class="botones">
+                    <button type="submit" class="boton">Guardar Pregunta</button>
+                    <a th:href="@{/colecciones/{id}(id=${coleccion.id})}" class="boton boton-gris">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
+            

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${coleccion.nombre} + ' - QuizLive'">Colección</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f5f5f5; }
+        .navbar { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 15px 30px; color: white; }
+        .navbar a { color: white; text-decoration: none; margin-right: 20px; }
+        .contenido { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+        h1 { color: #333; margin-bottom: 10px; }
+        .subtitulo { color: #666; margin-bottom: 20px; }
+        .tarjeta { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .boton { padding: 10px 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; cursor: pointer; text-decoration: none; display: inline-block; }
+        .boton:hover { opacity: 0.9; }
+        .boton-rojo { background: #e74c3c; }
+        .boton-naranja { background: #f39c12; }
+        .tabla { width: 100%; border-collapse: collapse; }
+        .tabla th, .tabla td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        .tabla th { background: #f8f9fa; }
+        .acciones-top { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .estado { padding: 5px 15px; border-radius: 20px; font-size: 14px; }
+        .estado-ok { background: #d4edda; color: #155724; }
+        .estado-warn { background: #fff3cd; color: #856404; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a th:href="@{/colecciones}"><strong>🎮 QuizLive</strong></a>
+        <a th:href="@{/colecciones}">Colecciones</a>
+        <a th:href="@{/salas}">Salas</a>
+        <a th:href="@{/logout}" style="float:right;">Cerrar Sesión</a>
+    </nav>
+
+    <div class="contenido">
+        <h1 th:text="${coleccion.nombre}">Colección</h1>
+        <p class="subtitulo" th:text="${coleccion.descripcion ?: 'Sin descripción'}"></p>
+        
+        <div class="acciones-top">
+            <a th:href="@{/colecciones/{id}/preguntas/nueva(id=${coleccion.id})}" class="boton">+ Nueva Pregunta</a>
+            <form th:action="@{/colecciones/{id}/preguntas/demo(id=${coleccion.id})}" method="post" style="display:inline;">
+                <button type="submit" class="boton boton-naranja">🎲 Generar 20 Preguntas Demo</button>
+            </form>
+            <a th:href="@{/colecciones/{id}/editar(id=${coleccion.id})}" class="boton">✏️ Editar</a>
+            <a th:href="@{/colecciones}" class="boton">← Volver</a>
+        </div>
+        
+        <div class="tarjeta">
+            <p>
+                <strong>Total de preguntas:</strong> 
+                <span th:text="${preguntas != null ? preguntas.size() : 0}"></span>
+                <span th:if="${usable}" class="estado estado-ok">✅ Lista para usar</span>
+                <span th:unless="${usable}" class="estado estado-warn">⚠️ Necesita mínimo 20 preguntas</span>
+            </p>
+        </div>
+        
+        <div class="tarjeta" th:if="${preguntas != null && !preguntas.isEmpty()}">
+            <table class="tabla">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Enunciado</th>
+                        <th>Correcta</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="p, stat : ${preguntas}">
+                        <td th:text="${stat.index + 1}"></td>
+                        <td th:text="${p.enunciado}"></td>
+                        <td th:text="${p.opcionCorrecta}"></td>
+                        <td>
+                            <a th:href="@{/colecciones/{cid}/preguntas/{pid}/editar(cid=${coleccion.id}, pid=${p.id})}" class="boton">✏️</a>
+                            <form th:action="@{/colecciones/{cid}/preguntas/{pid}/eliminar(cid=${coleccion.id}, pid=${p.id})}" method="post" style="display:inline;">
+                                <button type="submit" class="boton boton-rojo" onclick="return confirm('¿Eliminar?')">🗑️</button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="tarjeta" th:if="${preguntas == null || preguntas.isEmpty()}" style="text-align:center; color:#888;">
+            <p>📭 No hay preguntas en esta colección</p>
+        </div>
+    </div>
+</body>
+</html>

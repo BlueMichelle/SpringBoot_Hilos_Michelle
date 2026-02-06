@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Nueva Sala - QuizLive</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; }
+        .navbar { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); padding: 15px 30px; color: white; }
+        .navbar a { color: white; text-decoration: none; margin-right: 20px; }
+        .contenido { max-width: 550px; margin: 30px auto; padding: 0 20px; }
+        h1 { color: #333; margin-bottom: 20px; }
+        .tarjeta { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        .campo { margin-bottom: 20px; }
+        .campo label { display: block; margin-bottom: 8px; font-weight: 600; color: #333; }
+        .campo select, .campo input { width: 100%; padding: 14px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 15px; }
+        .campo select:focus, .campo input:focus { border-color: #11998e; outline: none; }
+        .campo small { color: #888; font-size: 13px; }
+        .boton { padding: 14px 30px; background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; border: none; border-radius: 10px; cursor: pointer; font-size: 16px; font-weight: 600; }
+        .boton-gris { background: #95a5a6; }
+        .mensaje-error { background: #fee; color: #c00; padding: 15px; border-radius: 10px; margin-bottom: 20px; border-left: 4px solid #c00; }
+        .botones { display: flex; gap: 10px; margin-top: 25px; }
+        .aviso { background: #fff3cd; padding: 15px; border-radius: 10px; margin-bottom: 20px; color: #856404; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <a th:href="@{/colecciones}"><strong>🎮 QuizLive</strong></a>
+    </nav>
+    <div class="contenido">
+        <h1>🆕 Crear Nueva Sala</h1>
+        
+        <div th:if="${error}" class="mensaje-error" th:text="${error}"></div>
+        <div th:if="${colecciones.isEmpty()}" class="aviso">
+            ⚠️ No tienes colecciones con 20+ preguntas. <a th:href="@{/colecciones}">Crea una primero</a>.
+        </div>
+        
+        <div class="tarjeta" th:unless="${colecciones.isEmpty()}">
+            <form th:action="@{/salas}" method="post">
+                <div class="campo">
+                    <label>📚 Colección</label>
+                    <select name="coleccionId" required>
+                        <option value="">-- Elige una colección --</option>
+                        <option th:each="c : ${colecciones}" th:value="${c.id}" th:text="${c.nombre + ' (' + c.preguntas.size() + ' preguntas)'}"></option>
+                    </select>
+                </div>
+                <div class="campo">
+                    <label>🔢 Número de preguntas</label>
+                    <input type="number" name="cantidadPreguntas" th:value="${cantidadPreguntas}" min="1" max="50" required>
+                    <small>Entre 1 y 50 preguntas</small>
+                </div>
+                <div class="campo">
+                    <label>⏱️ Tiempo por pregunta (segundos)</label>
+                    <input type="number" name="tiempoPorPregunta" th:value="${tiempoPorPregunta}" min="5" max="120" required>
+                    <small>Entre 5 y 120 segundos</small>
+                </div>
+                <div class="campo">
+                    <label>🎯 Modo de selección</label>
+                    <select name="modoSeleccion" required>
+                        <option value="MANUAL" th:selected="${modoSeleccion?.name() == 'MANUAL'}">Manual (yo elijo las preguntas)</option>
+                        <option value="ALEATORIO" th:selected="${modoSeleccion?.name() == 'ALEATORIO'}">Aleatorio</option>
+                    </select>
+                </div>
+                <div class="campo">
+                    <label>▶️ Modo de avance</label>
+                    <select name="modoAvance" required>
+                        <option value="AUTOMATICO" th:selected="${modoAvance?.name() == 'AUTOMATICO'}">Automático</option>
+                        <option value="MANUAL" th:selected="${modoAvance?.name() == 'MANUAL'}">Manual (yo controlo)</option>
+                    </select>
+                </div>
+                <div class="botones">
+                    <button type="submit" class="boton">Crear Sala</button>
+                    <a th:href="@{/salas}" class="boton boton-gris">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

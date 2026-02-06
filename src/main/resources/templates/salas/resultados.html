@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resultados - QuizLive</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: white;
+            padding: 20px;
+        }
+        .contenedor { max-width: 500px; margin: 0 auto; text-align: center; }
+        .titulo { margin: 30px 0; }
+        .titulo-icon { font-size: 80px; }
+        .titulo h1 { font-size: 32px; margin-top: 15px; }
+        .podio { display: flex; justify-content: center; align-items: flex-end; gap: 15px; margin: 40px 0; }
+        .podio-item { text-align: center; }
+        .podio-pos { width: 80px; display: flex; flex-direction: column; align-items: center; }
+        .podio-pos.primero .podio-bloque { height: 120px; background: linear-gradient(135deg, #ffd700 0%, #ffb700 100%); }
+        .podio-pos.segundo .podio-bloque { height: 90px; background: linear-gradient(135deg, #c0c0c0 0%, #a0a0a0 100%); }
+        .podio-pos.tercero .podio-bloque { height: 60px; background: linear-gradient(135deg, #cd7f32 0%, #a0522d 100%); }
+        .podio-bloque { width: 100%; border-radius: 10px 10px 0 0; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: bold; }
+        .podio-nombre { margin-top: 10px; font-weight: 600; font-size: 14px; }
+        .podio-puntos { font-size: 12px; opacity: 0.8; }
+        .ranking-completo { background: rgba(255,255,255,0.1); border-radius: 20px; padding: 20px; margin-top: 20px; }
+        .ranking-item { display: flex; align-items: center; padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .ranking-item:last-child { border-bottom: none; }
+        .ranking-numero { width: 35px; height: 35px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 15px; }
+        .ranking-nombre { flex: 1; font-weight: 500; }
+        .ranking-puntos { font-weight: bold; color: #38ef7d; }
+        .boton { padding: 16px 40px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 12px; font-size: 18px; cursor: pointer; font-weight: 600; margin-top: 30px; text-decoration: none; display: inline-block; }
+        .boton:hover { transform: translateY(-2px); }
+    </style>
+</head>
+<body>
+    <div class="contenedor">
+        <div class="titulo">
+            <div class="titulo-icon">🏆</div>
+            <h1>¡Juego Terminado!</h1>
+        </div>
+        
+        <!-- PODIO TOP 3 -->
+        <div class="podio" th:if="${ranking.size() >= 3}">
+            <div class="podio-pos segundo">
+                <div class="podio-nombre" th:text="${ranking[1].nombre}">2º</div>
+                <div class="podio-puntos" th:text="${ranking[1].puntuacion + ' pts'}"></div>
+                <div class="podio-bloque">🥈</div>
+            </div>
+            <div class="podio-pos primero">
+                <div class="podio-nombre" th:text="${ranking[0].nombre}">1º</div>
+                <div class="podio-puntos" th:text="${ranking[0].puntuacion + ' pts'}"></div>
+                <div class="podio-bloque">🥇</div>
+            </div>
+            <div class="podio-pos tercero">
+                <div class="podio-nombre" th:text="${ranking[2].nombre}">3º</div>
+                <div class="podio-puntos" th:text="${ranking[2].puntuacion + ' pts'}"></div>
+                <div class="podio-bloque">🥉</div>
+            </div>
+        </div>
+        
+        <!-- RANKING COMPLETO -->
+        <div class="ranking-completo">
+            <div th:each="r, stat : ${ranking}" class="ranking-item">
+                <div class="ranking-numero" th:text="${stat.index + 1}"></div>
+                <div class="ranking-nombre" th:text="${r.nombre}"></div>
+                <div class="ranking-puntos" th:text="${r.puntuacion + ' pts'}"></div>
+            </div>
+            <div th:if="${ranking.isEmpty()}" style="text-align:center; padding:20px; opacity:0.6;">
+                No hay jugadores
+            </div>
+        </div>
+        
+        <a th:href="@{/salas}" class="boton" th:if="${sala != null}">Volver a Mis Salas</a>
+        <a th:href="@{/unirse}" class="boton" th:if="${sala == null}">Jugar de Nuevo</a>
+    </div>
+</body>
+</html>
